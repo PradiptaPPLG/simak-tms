@@ -549,14 +549,6 @@
                 <span class="font-black text-sm text-slate-900 tracking-tight">SIMAK-TMS</span>
             </div>
 
-            <!-- Page Title / Search (Desktop Only) -->
-            <div class="hidden sm:flex items-center gap-4 flex-1 max-w-md">
-                <div class="relative w-full">
-                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                    <input type="text" placeholder="Cari jurnal, logbook, karya siswa..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all">
-                </div>
-            </div>
-
             <!-- Right Controls: Profile & Logout -->
             <div class="flex items-center gap-2 sm:gap-3 ml-auto">
                 @auth
