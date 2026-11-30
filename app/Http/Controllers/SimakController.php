@@ -522,15 +522,17 @@ class SimakController extends Controller
     {
         $user = $this->authorizeMentorOrAdmin();
 
-        // 1. Daftar siswa bimbingan yang sudah resmi terdaftar (wajib memiliki mentor_id & account_id)
+        // 1. Daftar siswa aktif bimbingan yang sudah resmi terdaftar (wajib status aktif, mentor_id, & account_id)
         if ($user->role === 'mentor') {
             $students = User::where('role', 'siswa')
+                ->where('status', 'aktif')
                 ->whereNotNull('account_id')
                 ->where('mentor_id', $user->id)
                 ->orderBy('name')
                 ->get();
             if ($students->isEmpty()) {
                 $students = User::where('role', 'siswa')
+                    ->where('status', 'aktif')
                     ->whereNotNull('account_id')
                     ->whereNotNull('mentor_id')
                     ->orderBy('name')
@@ -538,6 +540,7 @@ class SimakController extends Controller
             }
         } else {
             $students = User::where('role', 'siswa')
+                ->where('status', 'aktif')
                 ->whereNotNull('account_id')
                 ->whereNotNull('mentor_id')
                 ->orderBy('name')
@@ -1124,7 +1127,7 @@ class SimakController extends Controller
         }
 
         // Siswa yang belum terdaftar (belum memiliki ID & pembimbing mentor) belum bisa dibuka profilnya
-        if ($user->role === 'siswa' && empty($user->account_id)) {
+        if ($user->role === 'siswa' && (empty($user->account_id) || empty($user->mentor_id))) {
             if (Auth::check() && Auth::user()->role === 'admin_tms') {
                 return redirect()->route('admin.students')->with('error', "Profil {$user->name} belum dapat diakses karena masih berstatus (belum terdaftar). Silakan klik Edit Data untuk memilih mentor terlebih dahulu agar ID resmi siswa diterbitkan.");
             }
@@ -1197,12 +1200,26 @@ class SimakController extends Controller
         $mentor = $this->authorizeMentorOrAdmin();
         $activeBatch = Batch::where('is_active', true)->first() ?? Batch::first();
         
-        // Siswa aktif bimbingan saat ini (Yang Sekarang)
-        $activeInterns = User::where('role', 'siswa')
+        // Siswa aktif bimbingan saat ini (hanya yang berstatus aktif, resmi terdaftar & memiliki mentor)
+        $activeInternsQuery = User::where('role', 'siswa')
+            ->where('status', 'aktif')
+            ->whereNotNull('account_id')
+            ->whereNotNull('mentor_id')
             ->with(['submissions.task', 'evaluation', 'showcaseProjects', 'journals' => function ($q) {
                 $q->latest()->take(1);
-            }])
-            ->get();
+            }]);
+
+        if ($mentor->role === 'mentor') {
+            $hasOwn = User::where('role', 'siswa')
+                ->whereNotNull('account_id')
+                ->where('mentor_id', $mentor->id)
+                ->exists();
+            if ($hasOwn) {
+                $activeInternsQuery->where('mentor_id', $mentor->id);
+            }
+        }
+
+        $activeInterns = $activeInternsQuery->get();
         
         $pendingJournals = DailyJournal::with('user')
             ->where('status', 'pending')
@@ -1235,7 +1252,11 @@ class SimakController extends Controller
     {
         $this->authorizeAdmin();
 
-        $interns = User::where('role', 'siswa')->with(['mentor', 'batch', 'evaluation', 'showcaseProjects', 'submissions'])->get();
+        $interns = User::where('role', 'siswa')
+            ->whereNotNull('account_id')
+            ->whereNotNull('mentor_id')
+            ->with(['mentor', 'batch', 'evaluation', 'showcaseProjects', 'submissions'])
+            ->get();
         $mentors = User::where('role', 'mentor')->get();
         $batches = Batch::withCount('showcaseProjects')->get();
         $tasks = Task::with('mentor')->latest()->get();
@@ -1442,11 +1463,24 @@ class SimakController extends Controller
     {
         $mentor = $this->authorizeMentorOrAdmin();
         $isRaporMode = $request->get('mode') === 'rapor';
-        $students = User::where('role', 'siswa')
+        $studentsQuery = User::where('role', 'siswa')
+            ->whereNotNull('account_id')
+            ->whereNotNull('mentor_id')
             ->with(['journals' => function($q) {
                 $q->latest();
-            }, 'showcaseProjects', 'evaluation', 'mentor', 'batchEnrollments.batch'])
-            ->get();
+            }, 'showcaseProjects', 'evaluation', 'mentor', 'batchEnrollments.batch']);
+
+        if ($mentor->role === 'mentor') {
+            $hasOwn = User::where('role', 'siswa')
+                ->whereNotNull('account_id')
+                ->where('mentor_id', $mentor->id)
+                ->exists();
+            if ($hasOwn) {
+                $studentsQuery->where('mentor_id', $mentor->id);
+            }
+        }
+
+        $students = $studentsQuery->get();
         
         $totalStudents = $students->count();
         $totalApprovedJournals = DailyJournal::where('status', 'approved')->count();
@@ -1462,6 +1496,8 @@ class SimakController extends Controller
         $mentor = $this->authorizeMentorOrAdmin();
 
         $query = User::where('role', 'siswa')
+            ->whereNotNull('account_id')
+            ->whereNotNull('mentor_id')
             ->with(['batch', 'mentor', 'evaluation', 'journals', 'showcaseProjects']);
 
         if ($mentor->role === 'mentor') {
@@ -1720,6 +1756,8 @@ class SimakController extends Controller
     public function adminAlumni(Request $request)
     {
         $query = User::where('role', 'siswa')
+            ->whereNotNull('account_id')
+            ->whereNotNull('mentor_id')
             ->where('status', 'alumni')
             ->with(['batch', 'mentor', 'evaluation', 'showcaseProjects']);
 
@@ -1750,7 +1788,11 @@ class SimakController extends Controller
         $alumni = $query->latest('updated_at')->paginate(20)->withQueryString();
 
         // Counters
-        $allAlumni = User::where('role', 'siswa')->where('status', 'alumni')->get();
+        $allAlumni = User::where('role', 'siswa')
+            ->whereNotNull('account_id')
+            ->whereNotNull('mentor_id')
+            ->where('status', 'alumni')
+            ->get();
         $totalAlumni = $allAlumni->count();
         $workingCount = $allAlumni->where('alumni_status', 'bekerja')->count();
         $collegeCount = $allAlumni->where('alumni_status', 'kuliah')->count();
@@ -2673,9 +2715,17 @@ class SimakController extends Controller
 
         $batchStudents = BatchStudent::with(['student.mentor', 'mentor', 'batch'])
             ->where('batch_id', $selectedBatchId)
+            ->whereHas('student', function ($q) {
+                $q->whereNotNull('account_id')->whereNotNull('mentor_id');
+            })
             ->get();
 
-        $allStudents = User::where('role', 'siswa')->with('batchEnrollments')->orderBy('name')->get();
+        $allStudents = User::where('role', 'siswa')
+            ->whereNotNull('account_id')
+            ->whereNotNull('mentor_id')
+            ->with('batchEnrollments')
+            ->orderBy('name')
+            ->get();
         $mentors = User::where('role', 'mentor')->orderBy('name')->get();
 
         return view('admin.batches', compact(
@@ -3128,6 +3178,9 @@ class SimakController extends Controller
         }
 
         $student = User::findOrFail($request->user_id);
+        if (empty($student->account_id) || empty($student->mentor_id)) {
+            return back()->with('error', "Siswa {$student->name} belum memiliki Mentor Pembimbing dan ID Login resmi. Tetapkan mentor terlebih dahulu di menu Data Siswa.");
+        }
         $batch = Batch::findOrFail($request->batch_id);
 
         BatchStudent::create([

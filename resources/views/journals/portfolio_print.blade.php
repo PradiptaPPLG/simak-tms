@@ -392,7 +392,7 @@
                             <td><strong>{{ strtoupper($user->name) }}</strong></td>
                             <td style="width: 50pt; font-weight: 700;">NIS</td>
                             <td style="width: 12pt;">:</td>
-                            <td>{{ $user->nis_nim ?? $user->account_id }}</td>
+                            <td>{{ $user->nis_nim ?: $user->account_id }}</td>
                         </tr>
                         <tr>
                             <td style="font-weight: 700;">Konsentrasi Keahlian</td>
@@ -563,7 +563,7 @@
                                     <strong>Peserta Didik / Praktikan PKL</strong>
                                     <div class="space"></div>
                                     <strong style="text-decoration: underline;">{{ $user->name }}</strong><br>
-                                    <span style="font-size: 9pt; color: #334155;">NIS: {{ $user->nis_nim ?? $user->account_id }} (ID Akun: {{ $user->account_id }})</span>
+                                    <span style="font-size: 9pt; color: #334155;">NIS: {{ $user->nis_nim ?: $user->account_id }} (ID Akun: {{ $user->account_id }})</span>
                                 </td>
                             </tr>
                         </table>

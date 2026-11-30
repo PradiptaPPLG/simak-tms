@@ -249,7 +249,12 @@
                                         return \Carbon\Carbon::parse($j->journal_date)->isToday();
                                     });
                                 @endphp
-                                @if($todayJournal)
+                                @if($student->status === 'alumni')
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200 whitespace-nowrap shrink-0">
+                                        <i data-lucide="graduation-cap" class="w-3 h-3 text-indigo-600 shrink-0"></i>
+                                        <span>Alumni Magang</span>
+                                    </span>
+                                @elseif($todayJournal)
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200 whitespace-nowrap shrink-0">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse shrink-0"></span>
                                         <span>Check-in {{ $todayJournal->created_at->format('H:i') }} WIB</span>

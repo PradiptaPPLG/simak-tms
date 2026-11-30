@@ -22,6 +22,20 @@ class User extends Authenticatable
         'avatar_url',
     ];
 
+    public function getInternshipPeriodAttribute(): ?string
+    {
+        if (!empty($this->attributes['internship_period'])) {
+            return $this->attributes['internship_period'];
+        }
+        $batch = $this->batch ?? Batch::where('is_active', true)->first();
+        if ($batch && $batch->start_date && $batch->end_date) {
+            $start = \Carbon\Carbon::parse($batch->start_date)->locale('id')->translatedFormat('j F Y');
+            $end = \Carbon\Carbon::parse($batch->end_date)->locale('id')->translatedFormat('j F Y');
+            return "{$start} – {$end}";
+        }
+        return null;
+    }
+
     public function getAvatarUrlAttribute(): ?string
     {
         if (!$this->avatar) {
