@@ -432,14 +432,33 @@
                     {{ \Carbon\Carbon::parse($selectedDate)->translatedFormat('l, d F Y') }}
                 </h2>
             </div>
-            <div class="flex items-center gap-2 text-xs">
-                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
-                    {{ $selectedDateJournals->count() }} Mengisi Jurnal
+            <div class="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs overflow-x-auto scrollbar-none">
+                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold whitespace-nowrap shrink-0">
+                    {{ $selectedDateJournals->count() }} Mengisi
                 </span>
                 @if($bolongStudents->count() > 0)
-                    <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold">
-                        {{ $bolongStudents->count() }} Bolong / Belum Mengisi
+                    <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold whitespace-nowrap shrink-0">
+                        {{ $bolongStudents->count() }} Belum
                     </span>
+                @endif
+                @php
+                    $pendingOnDateCount = $selectedDateJournals->where('status', 'pending')->count();
+                @endphp
+                @if($pendingOnDateCount > 0)
+                    <form method="POST" action="{{ route('mentor.journal.approve_all') }}" class="inline-block shrink-0" onsubmit="return confirm('Validasi (ACC) semua {{ $pendingOnDateCount }} jurnal pending pada tanggal ini?');">
+                        @csrf
+                        <input type="hidden" name="date" value="{{ $selectedDate }}">
+                        <input type="hidden" name="student_id" value="{{ $selectedStudentId }}">
+                        <button type="submit" class="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] sm:text-xs flex items-center gap-1 shadow-xs transition-all cursor-pointer whitespace-nowrap">
+                            <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                            <span>Validasi Semua ({{ $pendingOnDateCount }})</span>
+                        </button>
+                    </form>
+                @elseif($selectedDateJournals->count() > 0)
+                    <button type="button" disabled class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-400 border border-slate-200 font-bold text-[11px] sm:text-xs flex items-center gap-1 cursor-not-allowed whitespace-nowrap shrink-0" title="Seluruh jurnal pada tanggal ini sudah divalidasi">
+                        <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                        <span>Tervalidasi</span>
+                    </button>
                 @endif
             </div>
         </div>

@@ -241,8 +241,8 @@
                                 {{ strtoupper(substr($student->name, 0, 2)) }}
                             @endif
                         </div>
-                        <div>
-                            <div class="flex items-center gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                                 <h3 class="text-sm font-black text-slate-900">{{ $student->name }} <span class="font-mono text-red-600 font-bold text-xs">({{ $student->account_id ?? 'belum terdaftar' }})</span></h3>
                                 @php
                                     $todayJournal = $student->journals->first(function($j) {
@@ -250,19 +250,19 @@
                                     });
                                 @endphp
                                 @if($todayJournal)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
-                                        Check-in {{ $todayJournal->created_at->format('H:i') }} WIB
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200 whitespace-nowrap shrink-0">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse shrink-0"></span>
+                                        <span>Check-in {{ $todayJournal->created_at->format('H:i') }} WIB</span>
                                     </span>
                                 @elseif($student->isOffDay(now()))
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px] font-bold border border-sky-200">
-                                        <i data-lucide="user-x" class="w-3 h-3 text-sky-600"></i>
-                                        Hari Libur / Off Shift
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px] font-bold border border-sky-200 whitespace-nowrap shrink-0">
+                                        <i data-lucide="user-x" class="w-3 h-3 text-sky-600 shrink-0"></i>
+                                        <span>Hari Libur / Off Shift</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold border border-slate-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                                        Belum Check-in Hari Ini
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold border border-slate-200 whitespace-nowrap shrink-0">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+                                        <span>Belum Check-in Hari Ini</span>
                                     </span>
                                 @endif
                             </div>

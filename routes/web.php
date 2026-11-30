@@ -102,6 +102,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/mentor/siswa/export', [SimakController::class, 'mentorExportStudents'])->name('mentor.students.export');
         Route::post('/mentor/siswa/import', [SimakController::class, 'mentorImportStudents'])->name('mentor.students.import');
         Route::get('/mentor/review', [SimakController::class, 'mentorReview'])->name('mentor.review');
+        Route::post('/mentor/jurnal/approve-all', [SimakController::class, 'approveAllJournals'])->name('mentor.journal.approve_all');
         Route::post('/mentor/jurnal/{id}/approve', [SimakController::class, 'approveJournal'])->name('mentor.journal.approve');
         Route::post('/mentor/jurnal/{id}/reject', [SimakController::class, 'rejectJournal'])->name('mentor.journal.reject');
         Route::post('/mentor/jurnal/{id}/catatan', [SimakController::class, 'mentorAddNote'])->name('mentor.journal.note');

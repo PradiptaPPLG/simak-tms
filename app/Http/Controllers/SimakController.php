@@ -231,6 +231,9 @@ class SimakController extends Controller
     public function journals(Request $request)
     {
         $user = Auth::user();
+        if (in_array($user->role, ['mentor', 'admin_tms'], true)) {
+            return redirect()->route('mentor.review');
+        }
         $journals = DailyJournal::with('mentor')
             ->where('user_id', $user->id)
             ->orderBy('journal_date', 'desc')
@@ -760,6 +763,54 @@ class SimakController extends Controller
         ]);
 
         return back()->with('success', 'Jurnal berhasil disetujui (ACC)!');
+    }
+
+    public function approveAllJournals(Request $request)
+    {
+        $user = $this->authorizeMentorOrAdmin();
+
+        $request->validate([
+            'date' => 'required|date',
+            'student_id' => 'nullable|string',
+        ]);
+
+        $query = DailyJournal::with('user')
+            ->whereDate('journal_date', $request->date)
+            ->where('status', 'pending');
+
+        $studentId = $request->input('student_id', 'all');
+        if ($studentId !== 'all' && is_numeric($studentId)) {
+            $query->where('user_id', (int)$studentId);
+        }
+
+        if ($user->role === 'mentor') {
+            $hasOwnStudents = User::where('role', 'siswa')
+                ->whereNotNull('account_id')
+                ->where('mentor_id', $user->id)
+                ->exists();
+            if ($hasOwnStudents) {
+                $query->whereHas('user', function ($q) use ($user) {
+                    $q->where('mentor_id', $user->id);
+                });
+            }
+        }
+
+        $journals = $query->get();
+        if ($journals->isEmpty()) {
+            return back()->with('info', 'Tidak ada jurnal berstatus Pending pada tanggal ini.');
+        }
+
+        $count = 0;
+        foreach ($journals as $journal) {
+            $journal->update([
+                'status' => 'approved',
+                'mentor_id' => $user->role === 'mentor' ? $user->id : ($journal->mentor_id ?? $user->id),
+                'mentor_feedback' => $journal->mentor_feedback ?: 'Aktivitas terverifikasi dan memenuhi standar dokumentasi kerja PT. Teknologi Multi Sistem.',
+            ]);
+            $count++;
+        }
+
+        return back()->with('success', "{$count} jurnal berhasil divalidasi (ACC) sekaligus!");
     }
 
     public function rejectJournal(Request $request, $id)
