@@ -1341,8 +1341,10 @@ class SimakController extends Controller
             'role' => 'required|in:mentor,siswa',
             'school_origin' => 'nullable|string|max:150',
             'major' => 'nullable|string|max:100',
-            'mentor_id' => 'nullable|exists:users,id',
+            'mentor_id' => $request->input('role') === 'siswa' ? 'required|exists:users,id' : 'nullable|exists:users,id',
             'batch_id' => 'nullable|exists:batches,id',
+        ], [
+            'mentor_id.required' => 'Pembimbing (Mentor TMS) wajib dipilih saat mendaftarkan siswa baru agar ID Login resmi dapat diterbitkan.',
         ]);
 
         $batch = Batch::first();
@@ -1586,6 +1588,13 @@ class SimakController extends Controller
             'alumni_current_at' => 'nullable|string|max:150',
         ]);
 
+        // Cegah pencabutan mentor pada siswa yang sudah memiliki ID akun resmi atau berstatus aktif/alumni
+        if ((!empty($student->account_id) || in_array($validated['status'] ?? $student->status, ['aktif', 'alumni'], true)) && empty($validated['mentor_id'])) {
+            return back()->withErrors([
+                'mentor_id' => 'Siswa yang sudah memiliki ID resmi atau berstatus Aktif/Alumni wajib memiliki Mentor Pembimbing.',
+            ])->withInput();
+        }
+
         $generatedMsg = '';
         // Jika sebelumnya belum memiliki ID Akun (belum terdaftar) dan sekarang mentor dipilih:
         if (empty($student->account_id) && !empty($validated['mentor_id'])) {
@@ -1609,6 +1618,9 @@ class SimakController extends Controller
         $newStatus = $request->input('status', 'alumni');
 
         if ($newStatus === 'alumni') {
+            if (empty($student->mentor_id) || empty($student->account_id)) {
+                return back()->with('error', "Gagal meluluskan {$student->name}: Siswa yang belum memiliki Mentor Pembimbing dan ID Login resmi tidak dapat dialihkan menjadi Alumni Magang.");
+            }
             $student->update([
                 'status' => 'alumni',
                 'alumni_status' => $request->input('alumni_status', $student->alumni_status ?? 'bekerja'),
