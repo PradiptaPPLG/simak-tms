@@ -19,12 +19,13 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2 w-full sm:w-auto shrink-0 no-print">
-            <!-- Green Export Button (Opens Format Choice Modal) -->
-            <button type="button" onclick="openExportModal()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-emerald-600/25 flex items-center justify-center gap-1.5 text-center shrink-0 cursor-pointer" title="Unduh Berkas Spreadsheet Data Siswa Bimbingan (Excel / CSV)">
-                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-100 shrink-0"></i>
-                <span>Ekspor Excel / CSV</span>
-                <i data-lucide="chevron-down" class="w-3 h-3 text-emerald-200 shrink-0"></i>
-            </button>
+            <!-- Green Export Dropdown -->
+            @include('partials.export-dropdown', [
+                'xlsUrl' => route('mentor.students.export', array_merge(request()->query(), ['format' => 'excel'])),
+                'csvUrl' => route('mentor.students.export', array_merge(request()->query(), ['format' => 'csv'])),
+                'buttonClass' => 'px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-emerald-600/25 flex items-center justify-center gap-1.5 text-center shrink-0 cursor-pointer w-full',
+                'buttonTitle' => 'Unduh Berkas Spreadsheet Data Siswa Bimbingan (Excel / CSV)',
+            ])
 
             <!-- Indigo Import Button -->
             <button type="button" onclick="openImportModal()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-indigo-600/25 flex items-center justify-center gap-1.5 text-center shrink-0 cursor-pointer" title="Import / Restore Data Siswa Bimbingan dari Excel atau CSV">
@@ -583,23 +584,6 @@
 
 <!-- Vanilla JS Toggle for Accordion Inspect Dropdowns -->
 <script>
-    function openExportModal() {
-        const m = document.getElementById('modal-export-student');
-        if (m) {
-            m.classList.remove('hidden');
-            m.classList.add('flex');
-            if (window.lucide) lucide.createIcons();
-        }
-    }
-
-    function closeExportModal() {
-        const m = document.getElementById('modal-export-student');
-        if (m) {
-            m.classList.add('hidden');
-            m.classList.remove('flex');
-        }
-    }
-
     function toggleInspect(detailId, chevronId) {
         const detailEl = document.getElementById(detailId);
         const chevronEl = document.getElementById(chevronId);
