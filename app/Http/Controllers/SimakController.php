@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -2723,6 +2724,246 @@ class SimakController extends Controller
         return back()->with('success', "Project \"{$title}\" berhasil dihapus.");
     }
 
+    /**
+     * Auto-detect Tech Stack dari URL Repository GitHub publik
+     */
+    public function adminDetectGitHubStack(Request $request)
+    {
+        $this->authorizeAdmin();
+
+        $repoUrl = trim($request->input('repo_url', ''));
+        if (empty($repoUrl)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Silakan masukkan URL repository GitHub terlebih dahulu.'
+            ], 422);
+        }
+
+        // Ekstrak owner dan repo dari URL (e.g. https://github.com/owner/repo)
+        if (!preg_match('#github\.com[:/]([a-zA-Z0-9_\-\.]+)/([a-zA-Z0-9_\-\.]+)#', $repoUrl, $matches)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Format URL GitHub tidak valid. Contoh: https://github.com/username/project-repo'
+            ], 422);
+        }
+
+        $owner = $matches[1];
+        $repo = rtrim($matches[2], '.git');
+
+        $detected = [];
+
+        try {
+            // 1. Fetch Languages via GitHub API
+            $langResponse = Http::withHeaders([
+                'User-Agent' => 'SIMAK-TMS-TechStack-Detector',
+                'Accept' => 'application/vnd.github.v3+json',
+            ])->timeout(6)->get("https://api.github.com/repos/{$owner}/{$repo}/languages");
+
+            $languages = [];
+            if ($langResponse->successful()) {
+                $languages = array_keys($langResponse->json());
+            }
+
+            // 2. Fetch manifest files (composer.json, package.json, go.mod, requirements.txt, pubspec.yaml)
+            // Cek file manifest di branch default (main lalu master)
+            $branches = ['main', 'master'];
+
+            // Composer (PHP / Laravel / CodeIgniter / Symfony)
+            $composerData = null;
+            foreach ($branches as $branch) {
+                $rawComposer = Http::withHeaders(['User-Agent' => 'SIMAK-TMS-TechStack-Detector'])
+                    ->timeout(4)
+                    ->get("https://raw.githubusercontent.com/{$owner}/{$repo}/{$branch}/composer.json");
+                if ($rawComposer->successful()) {
+                    $composerData = json_decode($rawComposer->body(), true);
+                    break;
+                }
+            }
+
+            // Package.json (Node / React / Vue / Next / Vite / Tailwind / Bootstrap)
+            $packageData = null;
+            foreach ($branches as $branch) {
+                $rawPkg = Http::withHeaders(['User-Agent' => 'SIMAK-TMS-TechStack-Detector'])
+                    ->timeout(4)
+                    ->get("https://raw.githubusercontent.com/{$owner}/{$repo}/{$branch}/package.json");
+                if ($rawPkg->successful()) {
+                    $packageData = json_decode($rawPkg->body(), true);
+                    break;
+                }
+            }
+
+            // Golang (go.mod)
+            $goModContent = null;
+            foreach ($branches as $branch) {
+                $rawGo = Http::withHeaders(['User-Agent' => 'SIMAK-TMS-TechStack-Detector'])
+                    ->timeout(3)
+                    ->get("https://raw.githubusercontent.com/{$owner}/{$repo}/{$branch}/go.mod");
+                if ($rawGo->successful()) {
+                    $goModContent = $rawGo->body();
+                    break;
+                }
+            }
+
+            // Python (requirements.txt / pyproject.toml)
+            $pythonReqContent = null;
+            foreach ($branches as $branch) {
+                $rawPy = Http::withHeaders(['User-Agent' => 'SIMAK-TMS-TechStack-Detector'])
+                    ->timeout(3)
+                    ->get("https://raw.githubusercontent.com/{$owner}/{$repo}/{$branch}/requirements.txt");
+                if ($rawPy->successful()) {
+                    $pythonReqContent = $rawPy->body();
+                    break;
+                }
+            }
+
+            // --- Analisis Manifest & Bahasa ---
+            // PHP Frameworks
+            if ($composerData) {
+                $reqs = array_merge($composerData['require'] ?? [], $composerData['require-dev'] ?? []);
+                
+                if (isset($reqs['laravel/framework'])) {
+                    $ver = $reqs['laravel/framework'];
+                    // Format misal ^11.0 -> Laravel 11
+                    if (preg_match('/(\d+)\./', $ver, $vMatch)) {
+                        $detected[] = "Laravel " . $vMatch[1];
+                    } else {
+                        $detected[] = "Laravel";
+                    }
+                } elseif (isset($reqs['codeigniter4/framework'])) {
+                    $detected[] = "CodeIgniter 4";
+                } elseif (isset($reqs['symfony/framework-bundle'])) {
+                    $detected[] = "Symfony";
+                } elseif (in_array('PHP', $languages, true)) {
+                    $detected[] = "PHP Native";
+                }
+
+                if (isset($reqs['livewire/livewire'])) {
+                    $detected[] = "Livewire";
+                }
+                if (isset($reqs['filament/filament'])) {
+                    $detected[] = "Filament";
+                }
+                if (isset($reqs['inertiajs/inertia-laravel'])) {
+                    $detected[] = "Inertia.js";
+                }
+            } elseif (in_array('PHP', $languages, true)) {
+                $detected[] = "PHP";
+            }
+
+            // JavaScript / Node Frameworks & Styling
+            if ($packageData) {
+                $deps = array_merge($packageData['dependencies'] ?? [], $packageData['devDependencies'] ?? []);
+
+                if (isset($deps['next'])) {
+                    $detected[] = "Next.js";
+                } elseif (isset($deps['nuxt'])) {
+                    $detected[] = "Nuxt.js";
+                } elseif (isset($deps['react'])) {
+                    $detected[] = "React";
+                } elseif (isset($deps['vue'])) {
+                    $detected[] = "Vue.js";
+                } elseif (isset($deps['svelte'])) {
+                    $detected[] = "Svelte";
+                } elseif (isset($deps['express'])) {
+                    $detected[] = "Express.js";
+                } elseif (isset($deps['nestjs']) || isset($deps['@nestjs/core'])) {
+                    $detected[] = "NestJS";
+                }
+
+                if (isset($deps['tailwindcss'])) {
+                    $detected[] = "Tailwind CSS";
+                }
+                if (isset($deps['bootstrap'])) {
+                    $detected[] = "Bootstrap";
+                }
+                if (isset($deps['vite'])) {
+                    $detected[] = "Vite";
+                }
+                if (isset($deps['typescript']) && !in_array('TypeScript', $detected, true)) {
+                    $detected[] = "TypeScript";
+                }
+            }
+
+            // Golang Frameworks
+            if ($goModContent !== null) {
+                if (!in_array('Golang', $detected, true)) {
+                    $detected[] = "Golang";
+                }
+                if (str_contains($goModContent, 'github.com/gin-gonic/gin')) {
+                    $detected[] = "Gin";
+                } elseif (str_contains($goModContent, 'github.com/gofiber/fiber')) {
+                    $detected[] = "Fiber";
+                } elseif (str_contains($goModContent, 'github.com/labstack/echo')) {
+                    $detected[] = "Echo";
+                }
+            }
+
+            // Python Frameworks
+            if ($pythonReqContent !== null) {
+                if (!in_array('Python', $detected, true)) {
+                    $detected[] = "Python";
+                }
+                if (stripos($pythonReqContent, 'django') !== false) {
+                    $detected[] = "Django";
+                }
+                if (stripos($pythonReqContent, 'flask') !== false) {
+                    $detected[] = "Flask";
+                }
+                if (stripos($pythonReqContent, 'fastapi') !== false) {
+                    $detected[] = "FastAPI";
+                }
+            }
+
+            // Tambahkan bahasa utama lainnya jika belum ada di deteksi
+            foreach ($languages as $lang) {
+                // Jangan masukkan CSS / HTML jika sudah terdeteksi framework atau styling
+                if (in_array($lang, ['HTML', 'CSS', 'Blade', 'Hack'], true)) {
+                    continue;
+                }
+                if ($lang === 'PHP' && (str_contains(implode(',', $detected), 'Laravel') || str_contains(implode(',', $detected), 'PHP'))) {
+                    continue;
+                }
+                if ($lang === 'JavaScript' && (str_contains(implode(',', $detected), 'React') || str_contains(implode(',', $detected), 'Vue') || str_contains(implode(',', $detected), 'Next.js') || str_contains(implode(',', $detected), 'TypeScript'))) {
+                    continue;
+                }
+                if ($lang === 'Go' && in_array('Golang', $detected, true)) {
+                    continue;
+                }
+
+                if (!in_array($lang, $detected, true)) {
+                    $detected[] = $lang;
+                }
+            }
+
+            // Fallback jika tidak ada manifest dan languages kosong
+            if (empty($detected) && !empty($languages)) {
+                $detected = array_slice($languages, 0, 4);
+            }
+
+            if (empty($detected)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak dapat mendeteksi stack otomatis dari repositori ini. Pastikan repositori bersifat Publik dan memiliki berkas source code.'
+                ], 404);
+            }
+
+            $stackString = implode(', ', array_unique($detected));
+
+            return response()->json([
+                'success' => true,
+                'repo' => "{$owner}/{$repo}",
+                'stack' => $stackString,
+                'detected_list' => array_values(array_unique($detected)),
+            ]);
+
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghubungi GitHub API: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
     // ==========================================
     // PENILAIAN RAPOR DUDI & ENROLLMENT BATCH SISWA
     // ==========================================
@@ -3185,7 +3426,7 @@ class SimakController extends Controller
     {
         $this->authorizeAdmin();
 
-        $status = $request->get('status', 'all');
+        $status = $request->get('status', 'pending');
 
         $query = PklRegistration::with('user.mentor')->latest();
         if ($status !== 'all' && in_array($status, ['pending', 'approved', 'rejected'])) {

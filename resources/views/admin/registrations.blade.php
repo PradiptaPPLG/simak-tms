@@ -150,7 +150,7 @@
                         <div class="shrink-0">
                             @if($reg->status === 'pending')
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Pending</span>
-                            @elseif($reg->status === 'approved')
+                            @elseif(in_array($reg->status, ['approved', 'accepted']))
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Disetujui</span>
                             @else
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Ditolak</span>
@@ -221,8 +221,8 @@
                             data-search="{{ strtolower($reg->full_name . ' ' . $reg->registration_code . ' ' . $reg->nis . ' ' . $reg->school_origin . ' ' . $reg->skill_competency) }}">
                             <td class="py-3.5 px-4 font-mono text-slate-400">{{ $index + 1 }}</td>
                             
-                            <td class="py-3.5 px-4">
-                                <span class="font-mono text-xs font-bold text-slate-900 bg-slate-100 px-2 py-1 rounded-md border border-slate-200 tracking-tight">
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <span class="inline-block font-mono text-xs font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200 tracking-tight whitespace-nowrap">
                                     {{ $reg->registration_code }}
                                 </span>
                             </td>
@@ -235,7 +235,7 @@
                                     <div>
                                         <div class="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                                             <span>{{ $reg->full_name }}</span>
-                                            @if($reg->gender === 'Laki-laki')
+                                            @if(in_array($reg->gender, ['Laki-laki', 'L']))
                                                 <span class="text-[9px] px-1.5 py-0.2 rounded bg-blue-50 text-blue-600 font-semibold border border-blue-200">L</span>
                                             @else
                                                 <span class="text-[9px] px-1.5 py-0.2 rounded bg-pink-50 text-pink-600 font-semibold border border-pink-200">P</span>
@@ -264,9 +264,12 @@
                                 </div>
                             </td>
 
-                            <td class="py-3.5 px-4 font-mono text-[11px] text-slate-500">
-                                <div>{{ $reg->created_at ? $reg->created_at->translatedFormat('d M Y') : '-' }}</div>
-                                <div class="text-[10px] text-slate-400">{{ $reg->created_at ? $reg->created_at->translatedFormat('H:i') . ' WIB' : '' }}</div>
+                            <td class="py-3.5 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                                @php
+                                    $regDate = $reg->created_at ?? $reg->updated_at;
+                                @endphp
+                                <div>{{ $regDate ? $regDate->translatedFormat('d M Y') : '-' }}</div>
+                                <div class="text-[10px] text-slate-400">{{ $regDate ? $regDate->translatedFormat('H:i') . ' WIB' : '' }}</div>
                             </td>
 
                             <td class="py-3.5 px-4 text-center">
@@ -275,7 +278,7 @@
                                         <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                                         Pending
                                     </span>
-                                @elseif($reg->status === 'approved')
+                                @elseif(in_array($reg->status, ['approved', 'accepted']))
                                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <i data-lucide="check" class="w-3 h-3 text-emerald-600"></i>
                                         Disetujui

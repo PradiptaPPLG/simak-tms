@@ -144,6 +144,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/admin/projects', [SimakController::class, 'adminStoreProject'])->name('admin.projects.store');
         Route::put('/admin/projects/{id}', [SimakController::class, 'adminUpdateProject'])->name('admin.projects.update');
         Route::delete('/admin/projects/{id}', [SimakController::class, 'adminDeleteProject'])->name('admin.projects.destroy');
+        Route::post('/admin/projects/detect-stack', [SimakController::class, 'adminDetectGitHubStack'])->name('admin.projects.detect_stack');
 
         // Admin Data Asal Instansi (Sekolah / Kampus Mitra & Kontak Pembimbing)
         Route::get('/admin/instansi', [SimakController::class, 'adminInstitutions'])->name('admin.institutions');

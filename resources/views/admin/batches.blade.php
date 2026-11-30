@@ -822,8 +822,17 @@
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Teknologi yang Dipakai (Tech Stack) *</label>
-                <input type="text" id="proj-tech" name="tech_stack" required placeholder="Contoh: Laravel 11, Tailwind CSS, SQLite, Chart.js" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500">
+                <div class="flex items-center justify-between mb-1">
+                    <label class="block text-xs font-bold text-slate-700">Teknologi yang Dipakai (Tech Stack) *</label>
+                    <button type="button" id="btn-detect-stack" onclick="detectTechStackFromGitHub()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 text-[11px] font-bold cursor-pointer transition-colors shadow-xs">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-red-500"></i>
+                        <span id="btn-detect-stack-text">⚡ Deteksi Otomatis dari Git</span>
+                    </button>
+                </div>
+                <div class="relative">
+                    <input type="text" id="proj-tech" name="tech_stack" required placeholder="Contoh: Laravel 11, Tailwind CSS, SQLite, Chart.js" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500">
+                </div>
+                <div id="proj-detect-hint" class="hidden mt-1.5 text-[11px] text-slate-500 flex items-center gap-1"></div>
             </div>
 
             <div class="space-y-2">
@@ -1214,6 +1223,82 @@
 
     function closeProjectModal() {
         document.getElementById('modal-project').classList.add('hidden');
+        const hint = document.getElementById('proj-detect-hint');
+        if (hint) {
+            hint.classList.add('hidden');
+            hint.innerHTML = '';
+        }
+    }
+
+    // Auto-detect GitHub Tech Stack
+    async function detectTechStackFromGitHub() {
+        const repoInput = document.getElementById('proj-repo');
+        const techInput = document.getElementById('proj-tech');
+        const btn = document.getElementById('btn-detect-stack');
+        const btnText = document.getElementById('btn-detect-stack-text');
+        const hint = document.getElementById('proj-detect-hint');
+
+        const repoUrl = (repoInput ? repoInput.value : '').trim();
+
+        if (!repoUrl) {
+            alert('Silakan masukkan link GitHub repository pada input "URL Repository Git" di bagian bawah terlebih dahulu.');
+            if (repoInput) repoInput.focus();
+            return;
+        }
+
+        if (!repoUrl.includes('github.com')) {
+            alert('Deteksi otomatis saat ini dikhususkan untuk repository GitHub publik (e.g. https://github.com/owner/repo).');
+            if (repoInput) repoInput.focus();
+            return;
+        }
+
+        // Loading state
+        btn.disabled = true;
+        btn.classList.add('opacity-70', 'cursor-not-allowed');
+        const origText = btnText.innerText;
+        btnText.innerText = 'Mendeteksi...';
+        hint.classList.remove('hidden');
+        hint.innerHTML = '<span class="inline-block w-3 h-3 border-2 border-red-500 border-t-transparent rounded-full animate-spin"></span> <span class="text-slate-600">Menganalisis repository & package manifest...</span>';
+
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') 
+                || document.querySelector('input[name="_token"]')?.value;
+
+            const res = await fetch("{{ route('admin.projects.detect_stack') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({ repo_url: repoUrl })
+            });
+
+            const data = await res.json();
+
+            if (res.ok && data.success) {
+                techInput.value = data.stack;
+                hint.classList.remove('hidden');
+                hint.innerHTML = `<span class="text-emerald-600 font-bold">✓ Terdeteksi (${data.repo}):</span> <span class="text-slate-700">${data.stack}</span>`;
+                
+                // Highlight input
+                techInput.classList.add('ring-2', 'ring-emerald-500/50', 'border-emerald-500');
+                setTimeout(() => {
+                    techInput.classList.remove('ring-2', 'ring-emerald-500/50', 'border-emerald-500');
+                }, 3000);
+            } else {
+                hint.classList.remove('hidden');
+                hint.innerHTML = `<span class="text-rose-600 font-semibold">✕ ${data.message || 'Gagal mendeteksi tech stack.'}</span>`;
+            }
+        } catch (err) {
+            hint.classList.remove('hidden');
+            hint.innerHTML = `<span class="text-rose-600 font-semibold">✕ Terjadi kesalahan koneksi saat memeriksa repository.</span>`;
+        } finally {
+            btn.disabled = false;
+            btn.classList.remove('opacity-70', 'cursor-not-allowed');
+            btnText.innerText = origText;
+            if (window.lucide) lucide.createIcons();
+        }
     }
 
     // Modal Batch

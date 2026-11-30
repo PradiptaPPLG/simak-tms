@@ -559,7 +559,7 @@ class DatabaseSeeder extends Seeder
             [
                 'registration_code' => 'REG-TMS-2026-001',
                 'full_name' => 'Pradipta Endra Maulana',
-                'gender' => 'L',
+                'gender' => 'Laki-laki',
                 'nis' => '20239',
                 'birth_place' => 'Ciamis',
                 'birth_date' => '2009-03-02',
@@ -568,12 +568,12 @@ class DatabaseSeeder extends Seeder
                 'school_origin' => 'SMKN 1 Ciamis',
                 'email' => 'pradipta02032009@gmail.com',
                 'phone_number' => '081234567890',
-                'status' => 'accepted',
+                'status' => 'approved',
             ],
             [
                 'registration_code' => 'REG-TMS-2026-002',
                 'full_name' => 'Alyzza Nazwa Aulia',
-                'gender' => 'P',
+                'gender' => 'Perempuan',
                 'nis' => '93777',
                 'birth_place' => 'Ciamis',
                 'birth_date' => '2008-08-15',
@@ -589,7 +589,7 @@ class DatabaseSeeder extends Seeder
         foreach ($registrations as $r) {
             DB::table('pkl_registrations')->updateOrInsert(
                 ['registration_code' => $r['registration_code']],
-                array_merge($r, ['updated_at' => $now])
+                array_merge($r, ['created_at' => $now, 'updated_at' => $now])
             );
         }
     }
