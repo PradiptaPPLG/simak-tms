@@ -519,26 +519,36 @@ class SimakController extends Controller
     {
         $user = $this->authorizeMentorOrAdmin();
 
-        // 1. Daftar siswa bimbingan mentor (atau semua siswa jika admin / mentor bersama)
+        // 1. Daftar siswa bimbingan yang sudah resmi terdaftar (wajib memiliki mentor_id & account_id)
         if ($user->role === 'mentor') {
             $students = User::where('role', 'siswa')
-                ->where(function($q) use ($user) {
-                    $q->where('mentor_id', $user->id)->orWhereNull('mentor_id');
-                })
+                ->whereNotNull('account_id')
+                ->where('mentor_id', $user->id)
                 ->orderBy('name')
                 ->get();
             if ($students->isEmpty()) {
-                $students = User::where('role', 'siswa')->orderBy('name')->get();
+                $students = User::where('role', 'siswa')
+                    ->whereNotNull('account_id')
+                    ->whereNotNull('mentor_id')
+                    ->orderBy('name')
+                    ->get();
             }
         } else {
-            $students = User::where('role', 'siswa')->orderBy('name')->get();
+            $students = User::where('role', 'siswa')
+                ->whereNotNull('account_id')
+                ->whereNotNull('mentor_id')
+                ->orderBy('name')
+                ->get();
         }
 
-        // 2. Filter Siswa Terpilih ('all' atau ID Siswa tertentu)
+        // 2. Filter Siswa Terpilih ('all' atau ID Siswa tertentu dari daftar resmi)
         $selectedStudentId = $request->get('student_id', 'all');
         $selectedStudent = null;
         if ($selectedStudentId !== 'all') {
-            $selectedStudent = $students->firstWhere('id', (int)$selectedStudentId) ?? User::find($selectedStudentId);
+            $selectedStudent = $students->firstWhere('id', (int)$selectedStudentId);
+            if (!$selectedStudent) {
+                $selectedStudentId = 'all';
+            }
         }
 
         // 3. Bulan & Tahun Kalender (Default ke bulan aktif November 2026)
