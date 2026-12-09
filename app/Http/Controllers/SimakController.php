@@ -2518,8 +2518,8 @@ class SimakController extends Controller
         }
 
         return [
-            'name' => $rows['director_name'] ?? 'Dani Ramdhani, S.T.',
-            'signature' => $rows['director_signature_name'] ?? 'Dani Ramdhani',
+            'name' => $rows['director_name'] ?? 'Iwan Kustiwan',
+            'signature' => $rows['director_signature_name'] ?? 'Iwan Kustiwan',
             'title' => $rows['director_title'] ?? 'Direktur Utama PT. TMS',
         ];
     }
