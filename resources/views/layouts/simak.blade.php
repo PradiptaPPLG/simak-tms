@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <title>@yield('title', 'Dashboard') • SIMAK-TMS • PT. Teknologi Multi Sistem</title>
+    <title>@yield('title', 'Dashboard') â€¢ SIMAK-TMS â€¢ PT. Teknologi Multi Sistem</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo/simak-icon-64.png') }}">
     
     <!-- Google Fonts: Outfit -->
@@ -187,9 +187,62 @@
     @endphp
 
     <!-- ============================================================== -->
+    <style>
+        @media (min-width: 768px) {
+            html.sidebar-collapsed #desktopSidebar { transform: translateX(-100%); }
+            html.sidebar-collapsed #mainContentWrapper { padding-left: 0 !important; }
+            html.sidebar-collapsed #desktopTopHeader { left: 0 !important; }
+        }
+        /* Dark Mode Global Overrides (TMS Neutral Charcoal Style) */
+        html.dark body,
+        html.dark #mainContentWrapper,
+        html.dark .bg-slate-50,
+        html.dark .bg-gray-50 { background-color: #18191a !important; color: #f4f4f5 !important; }
+        html.dark aside,
+        html.dark header,
+        html.dark .mas-card,
+        html.dark .bg-white,
+        html.dark .bg-white\/95,
+        html.dark .bg-white\/90,
+        html.dark nav.fixed.bottom-0 { background-color: #242526 !important; color: #f4f4f5 !important; }
+        html.dark .bg-slate-100,
+        html.dark .bg-slate-50\/50 { background-color: #3a3b3c !important; }
+        html.dark .border-slate-200,
+        html.dark .border-slate-200\/80,
+        html.dark .border-slate-100,
+        html.dark .border-gray-200 { border-color: #3a3b3c !important; }
+        html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+        html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #3a3b3c !important; }
+        html.dark .text-slate-900,
+        html.dark .text-slate-800,
+        html.dark .text-gray-900,
+        html.dark .text-gray-800 { color: #f4f4f5 !important; }
+        html.dark .text-slate-700,
+        html.dark .text-slate-600,
+        html.dark .text-gray-700,
+        html.dark .text-gray-600 { color: #d4d4d8 !important; }
+        html.dark .text-slate-500,
+        html.dark .text-slate-400 { color: #a1a1aa !important; }
+        html.dark input:not([type="checkbox"]):not([type="radio"]),
+        html.dark select,
+        html.dark textarea { background-color: #18191a !important; color: #f4f4f5 !important; border-color: #3e4042 !important; }
+        html.dark .bg-red-50 { background-color: rgba(220, 38, 38, 0.16) !important; }
+        html.dark .hover\:bg-slate-50:hover,
+        html.dark .hover\:bg-slate-100:hover { background-color: #3a3b3c !important; }
+        html.dark .hover\:text-slate-900:hover { color: #ffffff !important; }
+    </style>
+    <script>
+        if (localStorage.getItem('simak_sidebar_collapsed') === '1') {
+            document.documentElement.classList.add('sidebar-collapsed');
+        }
+        if (localStorage.getItem('simak_theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+
     <!-- 1. DESKTOP LEFT SIDEBAR (Hitam - Putih - Merah TMS Style - FIXED)-->
     <!-- ============================================================== -->
-    <aside class="fixed inset-y-0 left-0 w-64 bg-white border-r border-slate-200 hidden md:flex flex-col justify-between z-30 overflow-y-auto no-scrollbar">
+    <aside id="desktopSidebar" class="fixed inset-y-0 left-0 w-64 bg-white border-r border-slate-200 hidden md:flex flex-col justify-between z-30 overflow-y-auto no-scrollbar transition-transform duration-300 ease-in-out">
         <div>
             <!-- App Brand Header -->
             <div class="h-16 flex items-center px-6 border-b border-slate-100 gap-3">
@@ -203,39 +256,62 @@
                 </div>
             </div>
 
+            @php
+                $bannerFile = storage_path('app/sidebar_banners.json');
+                $allBanners = file_exists($bannerFile) ? (json_decode(file_get_contents($bannerFile), true) ?: []) : [];
+                $sidebarBanner = $allBanners[$role] ?? null;
+                $hasSidebarBanner = !empty($sidebarBanner['image']) || !empty($sidebarBanner['title']) || !empty($sidebarBanner['subtitle']);
+            @endphp
+            @if($hasSidebarBanner)
+                <!-- Sidebar Welcome Banner (TMS Style) -->
+                <div class="relative w-full h-28 overflow-hidden bg-slate-900 flex items-end border-b border-slate-200">
+                    @if(!empty($sidebarBanner['image']))
+                        <img src="{{ asset($sidebarBanner['image']) }}" alt="Welcome Banner" class="absolute inset-0 w-full h-full object-cover">
+                    @endif
+                    <div class="relative z-10 w-full px-4 py-3 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
+                        @if(!empty($sidebarBanner['title']))
+                            <div class="text-xs font-bold text-white leading-tight truncate">{{ $sidebarBanner['title'] }}</div>
+                        @endif
+                        @if(!empty($sidebarBanner['subtitle']))
+                            <div class="text-[10px] text-slate-200 truncate mt-0.5">{{ $sidebarBanner['subtitle'] }}</div>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
             <!-- Navigation Links (Role-Aware: Siswa / Mentor / Admin) -->
-            <nav class="p-3.5 space-y-1">
+            <nav class="py-3.5 space-y-0.5">
 
                 @if($role === 'siswa')
                     <!-- ================= MENU KHUSUS SISWA PKL ================= -->
-                    <div class="px-3 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Aktivitas Siswa</div>
+                    <div class="px-6 pb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Aktivitas Siswa</div>
 
                     <!-- Dashboard Siswa -->
-                    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('dashboard') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('dashboard') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0 {{ request()->routeIs('dashboard') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Dashboard Siswa</span>
                     </a>
 
                     <!-- Jurnal Kegiatan (Khusus Siswa) -->
-                    <a href="{{ route('journals.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('journals.*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('journals.index') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('journals.*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="book-open" class="w-4 h-4 shrink-0 {{ request()->routeIs('journals.*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Jurnal Kegiatan</span>
                     </a>
 
                     <!-- Showcase Portofolio -->
-                    <a href="{{ route('showcase.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('showcase.*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('showcase.index') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('showcase.*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="folder-git-2" class="w-4 h-4 shrink-0 {{ request()->routeIs('showcase.*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Arsip Portofolio</span>
                     </a>
 
                     <!-- Evaluasi & Nilai -->
-                    <a href="{{ route('evaluation.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('evaluation.*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('evaluation.index') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('evaluation.*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="award" class="w-4 h-4 shrink-0 {{ request()->routeIs('evaluation.*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Evaluasi & Nilai</span>
                     </a>
 
                     <!-- Profil Developer Ala GitHub -->
-                    <a href="{{ route('profile') }}" class="flex items-center justify-between px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('profile*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('profile') }}" class="flex items-center justify-between px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('profile*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <i data-lucide="user" class="w-4 h-4 shrink-0 {{ request()->routeIs('profile*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                             <span class="truncate">Profil Developer</span>
@@ -245,10 +321,10 @@
 
                 @elseif($role === 'mentor')
                     <!-- ================= MENU KHUSUS MENTOR (MONITORING BATCH SEKARANG) ================= -->
-                    <div class="px-3 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Area Staff Mentor</div>
+                    <div class="px-6 pb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Area Staff Mentor</div>
 
                     <!-- Dashboard Monitoring Batch Sekarang -->
-                    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('dashboard') || request()->routeIs('mentor.dashboard') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('dashboard') || request()->routeIs('mentor.dashboard') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0 {{ request()->routeIs('dashboard') || request()->routeIs('mentor.dashboard') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Monitoring Batch</span>
                     </a>
@@ -258,13 +334,13 @@
                         $isMentorStudents = request()->routeIs('mentor.students*') && request('mode') !== 'rapor';
                         $isMentorRapor = request()->routeIs('mentor.students*') && request('mode') === 'rapor';
                     @endphp
-                    <a href="{{ route('mentor.students') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ $isMentorStudents ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('mentor.students') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ $isMentorStudents ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="users" class="w-4 h-4 shrink-0 {{ $isMentorStudents ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Siswa Bimbingan</span>
                     </a>
 
                     <!-- Validasi Jurnal Masuk (Review Hari Ini) -->
-                    <a href="{{ route('mentor.review') }}" class="flex items-center justify-between px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('mentor.review') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('mentor.review') }}" class="flex items-center justify-between px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('mentor.review') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <i data-lucide="check-check" class="w-4 h-4 shrink-0 {{ request()->routeIs('mentor.review') ? 'text-red-600' : 'text-slate-400' }}"></i>
                             <span class="truncate">Validasi Jurnal Masuk</span>
@@ -273,23 +349,23 @@
                     </a>
 
                     <!-- Evaluasi Nilai Siswa Bimbingan -->
-                    <a href="{{ route('mentor.students', ['mode' => 'rapor']) }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ $isMentorRapor ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('mentor.students', ['mode' => 'rapor']) }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ $isMentorRapor ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="award" class="w-4 h-4 shrink-0 {{ $isMentorRapor ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Penilaian & Rapor Siswa</span>
                     </a>
 
                     <!-- Showcase Batch Sekarang -->
-                    <a href="{{ route('showcase.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('showcase.*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('showcase.index') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('showcase.*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="folder-git-2" class="w-4 h-4 shrink-0 {{ request()->routeIs('showcase.*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Showcase Batch Sekarang</span>
                     </a>
 
                 @elseif($role === 'admin_tms')
                     <!-- ================= MENU KHUSUS ADMIN (MONITORING SEMUA & SEMUA ARSIP) ================= -->
-                    <div class="px-3 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Area Admin TMS</div>
+                    <div class="px-6 pb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Area Admin TMS</div>
 
                     <!-- Monitoring Global & Arsip Master -->
-                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ (request()->routeIs('admin.dashboard') || (request()->routeIs('dashboard') && $role === 'admin_tms')) && !request()->routeIs('admin.students*') && !request()->routeIs('admin.mentors*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ (request()->routeIs('admin.dashboard') || (request()->routeIs('dashboard') && $role === 'admin_tms')) && !request()->routeIs('admin.students*') && !request()->routeIs('admin.mentors*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="shield-check" class="w-4 h-4 shrink-0 {{ (request()->routeIs('admin.dashboard') || (request()->routeIs('dashboard') && $role === 'admin_tms')) && !request()->routeIs('admin.students*') && !request()->routeIs('admin.mentors*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Monitoring Global & Arsip</span>
                     </a>
@@ -298,7 +374,7 @@
                     @php
                         $pendingRegistrationsCount = \App\Models\PklRegistration::where('status', 'pending')->count();
                     @endphp
-                    <a href="{{ route('admin.registrations') }}" class="flex items-center justify-between px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('admin.registrations*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('admin.registrations') }}" class="flex items-center justify-between px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('admin.registrations*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <div class="flex items-center gap-2.5 truncate">
                             <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.registrations*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                             <span class="truncate">Pendaftaran PKL</span>
@@ -311,61 +387,67 @@
                     </a>
 
                     <!-- Data Siswa (Semua Batch) -->
-                    <a href="{{ route('admin.students') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('admin.students*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('admin.students') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('admin.students*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="users" class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.students*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Data Siswa (Semua Batch)</span>
                     </a>
 
                     <!-- Direktori Alumni PKL -->
-                    <a href="{{ route('admin.alumni') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('admin.alumni*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('admin.alumni') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('admin.alumni*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="graduation-cap" class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.alumni*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Direktori Alumni PKL</span>
                     </a>
 
                     <!-- Data Mentor & Staff Pembimbing -->
-                    <a href="{{ route('admin.mentors') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('admin.mentors*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('admin.mentors') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('admin.mentors*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="user-check" class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.mentors*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Data Mentor & Staff</span>
                     </a>
 
                     <!-- Data Angkatan & Project per Angkatan (1 Angkatan > 1 Project) -->
-                    <a href="{{ route('admin.batches') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('admin.batches*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('admin.batches') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('admin.batches*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="folder-git-2" class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.batches*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate whitespace-nowrap">Angkatan & Project</span>
                     </a>
 
                     <!-- Data Asal Instansi: Sekolah & Kampus Mitra -->
-                    <a href="{{ route('admin.institutions') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('admin.institutions*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('admin.institutions') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('admin.institutions*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <i data-lucide="building-2" class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.institutions*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Sekolah & Kampus Mitra</span>
                     </a>
 
                     <!-- Master Arsip Portofolio (Semua Angkatan) -->
-                    <a href="{{ route('showcase.index') }}" class="flex items-center justify-between px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('showcase.*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                    <a href="{{ route('showcase.index') }}" class="flex items-center justify-between px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('showcase.*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <i data-lucide="archive" class="w-4 h-4 shrink-0 {{ request()->routeIs('showcase.*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                             <span class="truncate">Master Arsip Portofolio</span>
                         </div>
                         <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono shrink-0">Semua</span>
                     </a>
+
+                    <!-- Pengaturan Banner Sidebar -->
+                    <a href="{{ route('admin.banners') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('admin.banners*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
+                        <i data-lucide="image" class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.banners*') ? 'text-red-600' : 'text-slate-400' }}"></i>
+                        <span class="truncate">Banner Sidebar</span>
+                    </a>
                 @endif
 
                 <!-- Layanan: Panduan & Verifikasi In-Page (Semua Role) -->
-                <div class="pt-3 pb-1 px-3">
+                <div class="pt-3 pb-1 px-6">
                     <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Layanan</span>
                 </div>
-                <a href="{{ route('tools.pdf') }}" class="flex items-center justify-between px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('tools.pdf') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                <a href="{{ route('tools.pdf') }}" class="flex items-center justify-between px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('tools.pdf') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                     <div class="flex items-center gap-2.5 truncate">
                         <i data-lucide="files" class="w-4 h-4 shrink-0 {{ request()->routeIs('tools.pdf') ? 'text-red-600' : 'text-slate-400' }}"></i>
                         <span class="truncate">Office & PDF Tools</span>
                     </div>
                     <span class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-extrabold uppercase tracking-wider shrink-0">Tools</span>
                 </a>
-                <a href="{{ route('guide.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all {{ request()->routeIs('guide.*') ? 'bg-red-50 text-red-600 font-medium border-l-2 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent' }}">
+                <a href="{{ route('guide.index') }}" class="flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all {{ request()->routeIs('guide.*') ? 'bg-red-50 text-red-600 font-medium border-l-4 border-red-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent' }}">
                     <i data-lucide="book-open-check" class="w-4 h-4 shrink-0 {{ request()->routeIs('guide.*') ? 'text-red-600' : 'text-slate-400' }}"></i>
                     <span class="truncate">Panduan & Tutorial</span>
                 </a>
-                <button type="button" onclick="openVerifyModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-2 border-transparent cursor-pointer text-left">
+                <button type="button" onclick="openVerifyModal()" class="w-full flex items-center gap-2.5 px-6 py-2.5 text-[13px] transition-all text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium border-l-4 border-transparent cursor-pointer text-left">
                     <i data-lucide="shield-check" class="w-4 h-4 text-slate-400 shrink-0"></i>
                     <span class="truncate">Verifikasi Sertifikat</span>
                 </button>
@@ -535,10 +617,15 @@
     <!-- ============================================================== -->
     <!-- 3. MAIN CONTENT AREA (Offset by fixed sidebar on desktop)      -->
     <!-- ============================================================== -->
-    <div class="flex-1 flex flex-col min-w-0 md:pl-64 min-h-screen pt-16">
+    <div id="mainContentWrapper" class="flex-1 flex flex-col min-w-0 md:pl-64 min-h-screen pt-16 transition-[padding] duration-300 ease-in-out">
 
         <!-- Top Header (Hitam - Putih - Merah TMS Style - FIXED) -->
-        <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between fixed top-0 left-0 right-0 md:left-64 z-20">
+        <header id="desktopTopHeader" class="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between fixed top-0 left-0 right-0 md:left-64 z-20 transition-[left] duration-300 ease-in-out">
+            
+            <!-- Desktop Sidebar Toggle (Kiri Atas Sesuai Standar TMS) -->
+            <button type="button" onclick="toggleDesktopSidebar()" class="hidden md:flex w-9 h-9 rounded-xl hover:bg-slate-100 active:scale-95 text-slate-800 items-center justify-center transition-all shrink-0 cursor-pointer" title="Sembunyikan / Tampilkan Sidebar">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
             
             <!-- Mobile Brand & Hamburger Toggle (Kiri Atas Sesuai Standar Aplikasi) -->
             <div class="flex items-center gap-2.5 md:hidden">
@@ -549,8 +636,12 @@
                 <span class="font-black text-sm text-slate-900 tracking-tight">SIMAK-TMS</span>
             </div>
 
-            <!-- Right Controls: Profile & Logout -->
+            <!-- Right Controls: Theme Toggle, Profile & Logout -->
             <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+                <button type="button" onclick="toggleTheme()" id="themeToggleBtn" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center transition-all cursor-pointer" title="Ganti Tema (Light / Dark)">
+                    <i data-lucide="moon" id="themeIconMoon" class="w-4 h-4"></i>
+                    <i data-lucide="sun" id="themeIconSun" class="w-4 h-4 hidden text-amber-400"></i>
+                </button>
                 @auth
                     <!-- User Profile Pill (Desktop Saja karena di Mobile Profil sudah di Bottom Nav) -->
                     <a href="{{ route('profile') }}" class="hidden sm:flex items-center gap-2 group hover:opacity-85 transition-opacity" title="Buka Profil Developer">
@@ -612,7 +703,7 @@
                         <div>
                             <h2 style="font-size: 13pt; font-weight: 900; margin: 0; line-height: 1.1; letter-spacing: -0.5px; color: #000;">PT. TEKNOLOGI MULTI SISTEM</h2>
                             <p style="font-size: 7.5pt; margin: 2px 0 0 0; color: #333; font-weight: 600;">Software Engineering, Digital Media & Pusat Prakerin Industri Terpadu</p>
-                            <p style="font-size: 7pt; margin: 1px 0 0 0; color: #555;">Jl. Ir. H. Juanda No. 106, Ciamis, Jawa Barat • Email: info@tms.co.id • Sistem SIMAK-TMS</p>
+                            <p style="font-size: 7pt; margin: 1px 0 0 0; color: #555;">Jl. Ir. H. Juanda No. 106, Ciamis, Jawa Barat â€¢ Email: info@tms.co.id â€¢ Sistem SIMAK-TMS</p>
                         </div>
                     </div>
                     <div style="text-align: right; font-size: 7.5pt; color: #333;">
@@ -871,19 +962,19 @@
                 <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                     <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
                         <span>Ketentuan Kata Sandi (Format Bebas):</span>
-                        <span id="badge-all-valid" class="hidden text-emerald-600 font-bold font-mono text-[10px]">✓ Siap Digunakan</span>
+                        <span id="badge-all-valid" class="hidden text-emerald-600 font-bold font-mono text-[10px]">âœ“ Siap Digunakan</span>
                     </div>
                     <div class="space-y-1.5 text-xs">
                         <div id="rule-len" class="flex items-center gap-2 text-slate-400 font-medium transition-colors">
-                            <span id="dot-len" class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">○</span>
+                            <span id="dot-len" class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">â—‹</span>
                             <span>Minimal <b>6 karakter</b></span>
                         </div>
                         <div id="rule-combo" class="flex items-center gap-2 text-slate-400 font-medium transition-colors">
-                            <span id="dot-combo" class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">○</span>
+                            <span id="dot-combo" class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">â—‹</span>
                             <span>Format bebas (huruf, angka, atau simbol)</span>
                         </div>
                         <div id="rule-match" class="flex items-center gap-2 text-slate-400 font-medium transition-colors">
-                            <span id="dot-match" class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">○</span>
+                            <span id="dot-match" class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">â—‹</span>
                             <span>Konfirmasi kata sandi cocok</span>
                         </div>
                     </div>
@@ -1266,16 +1357,39 @@
                 if (isValid) {
                     ruleEl.className = 'flex items-center gap-2 text-emerald-600 font-semibold transition-colors';
                     dotEl.className = 'w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold';
-                    dotEl.innerHTML = '✓';
+                    dotEl.innerHTML = 'âœ“';
                 } else {
                     ruleEl.className = 'flex items-center gap-2 text-slate-400 font-medium transition-colors';
                     dotEl.className = 'w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]';
-                    dotEl.innerHTML = '○';
+                    dotEl.innerHTML = 'â—‹';
                 }
             }
 
             if (newPassInput) newPassInput.addEventListener('input', validatePasswordCriteria);
             if (confPassInput) confPassInput.addEventListener('input', validatePasswordCriteria);
+
+            // Desktop Sidebar Toggle Logic
+            window.toggleDesktopSidebar = function() {
+                const collapsed = document.documentElement.classList.toggle('sidebar-collapsed');
+                localStorage.setItem('simak_sidebar_collapsed', collapsed ? '1' : '0');
+            };
+
+            // Theme Toggle Logic (Light Default / Dark)
+            window.syncThemeIcon = function() {
+                const isDark = document.documentElement.classList.contains('dark');
+                const moon = document.getElementById('themeIconMoon');
+                const sun = document.getElementById('themeIconSun');
+                if (moon && sun) {
+                    moon.classList.toggle('hidden', isDark);
+                    sun.classList.toggle('hidden', !isDark);
+                }
+            };
+            window.toggleTheme = function() {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('simak_theme', isDark ? 'dark' : 'light');
+                window.syncThemeIcon();
+            };
+            window.syncThemeIcon();
 
             // Mobile Drawer Logic
             window.openMobileDrawer = function() {
@@ -1406,7 +1520,7 @@
                 <div class="mt-3">
                     <div class="text-sm font-black text-white leading-snug">{{ $authUser->name }}</div>
                     <div class="text-[11px] font-mono font-semibold text-red-400 mt-0.5">
-                        {{ $authUser->role === 'siswa' ? 'SISWA PKL' : strtoupper($authUser->role) }} • ID: {{ $authUser->account_id ?? $authUser->username ?? $authUser->id }}
+                        {{ $authUser->role === 'siswa' ? 'SISWA PKL' : strtoupper($authUser->role) }} â€¢ ID: {{ $authUser->account_id ?? $authUser->username ?? $authUser->id }}
                     </div>
                     <div class="text-[10px] text-slate-400 mt-1">Pindai dengan kamera HP untuk melihat profil publik</div>
                 </div>
@@ -1502,7 +1616,7 @@
             input.setSelectionRange(0, 99999);
             navigator.clipboard.writeText(input.value).then(() => {
                 const orig = btn.innerText;
-                btn.innerText = 'Tersalin! ✓';
+                btn.innerText = 'Tersalin! âœ“';
                 btn.className = 'px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0 transition-all';
                 setTimeout(() => {
                     btn.innerText = orig;
@@ -1514,7 +1628,7 @@
         function shareViaNavigator(name, url) {
             if (navigator.share) {
                 navigator.share({
-                    title: 'Profil SIMAK-TMS • ' + name,
+                    title: 'Profil SIMAK-TMS â€¢ ' + name,
                     text: 'Lihat profil portofolio terverifikasi ' + name + ' di SIMAK-TMS PT. Teknologi Multi Sistem:',
                     url: url
                 }).catch(() => {});
@@ -1553,7 +1667,7 @@
 
             ctx.fillStyle = '#94a3b8';
             ctx.font = 'bold 12px sans-serif';
-            ctx.fillText('SIMAK-TMS • VERIFIED DEVELOPER PROFILE', 300, 72);
+            ctx.fillText('SIMAK-TMS â€¢ VERIFIED DEVELOPER PROFILE', 300, 72);
 
             // Load and draw QR Image
             const img = new Image();
@@ -1580,7 +1694,7 @@
                 // Role & ID
                 ctx.fillStyle = '#ef4444';
                 ctx.font = 'bold 15px sans-serif';
-                ctx.fillText(role.toUpperCase() + '  •  ID: ' + accountId, 300, 536);
+                ctx.fillText(role.toUpperCase() + '  â€¢  ID: ' + accountId, 300, 536);
 
                 // Divider Line
                 ctx.strokeStyle = '#e2e8f0';
@@ -1593,7 +1707,7 @@
                 // Authentic Badge
                 ctx.fillStyle = '#10b981';
                 ctx.font = 'bold 14px sans-serif';
-                ctx.fillText('✓ Dokumen Otentik Terverifikasi Sistem', 300, 600);
+                ctx.fillText('âœ“ Dokumen Otentik Terverifikasi Sistem', 300, 600);
 
                 // Instruction
                 ctx.fillStyle = '#64748b';
@@ -1874,7 +1988,7 @@
                     // Notifikasi Sukses
                     const toast = document.createElement('div');
                     toast.className = 'fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-2.5 animate-in slide-in-from-bottom duration-300 text-xs font-bold';
-                    toast.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span><span>✓ Foto profil baru berhasil disimpan & diperbarui!</span>`;
+                    toast.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span><span>âœ“ Foto profil baru berhasil disimpan & diperbarui!</span>`;
                     document.body.appendChild(toast);
                     setTimeout(() => toast.remove(), 4000);
                 } else {
@@ -1994,10 +2108,10 @@
                     <!-- Cropper Control Tools -->
                     <div class="flex items-center justify-between gap-1 p-2 bg-slate-50 rounded-xl border border-slate-200 text-xs">
                         <div class="flex items-center gap-1">
-                            <button type="button" onclick="cropperRotate(-90)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer" title="Putar Kiri 90°">
+                            <button type="button" onclick="cropperRotate(-90)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer" title="Putar Kiri 90Â°">
                                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                             </button>
-                            <button type="button" onclick="cropperRotate(90)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer" title="Putar Kanan 90°">
+                            <button type="button" onclick="cropperRotate(90)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer" title="Putar Kanan 90Â°">
                                 <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
                             </button>
                             <button type="button" onclick="cropperZoom(0.1)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer" title="Perbesar">

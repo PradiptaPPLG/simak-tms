@@ -153,6 +153,11 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/admin/instansi/{id}', [SimakController::class, 'adminUpdateInstitution'])->name('admin.institutions.update');
         Route::delete('/admin/instansi/{id}', [SimakController::class, 'adminDeleteInstitution'])->name('admin.institutions.destroy');
 
+        // Admin Sidebar Welcome Banner per Role
+        Route::get('/admin/sidebar-banners', [SimakController::class, 'adminBanners'])->name('admin.banners');
+        Route::post('/admin/sidebar-banners', [SimakController::class, 'adminStoreBanner'])->name('admin.banners.store');
+        Route::delete('/admin/sidebar-banners/{role}', [SimakController::class, 'adminDeleteBanner'])->name('admin.banners.destroy');
+
         // Admin Manajemen Pendaftaran PKL Online (/admin/pendaftaran)
         Route::get('/admin/pendaftaran', [SimakController::class, 'adminRegistrations'])->name('admin.registrations');
         Route::post('/admin/pendaftaran/{id}/approve', [SimakController::class, 'adminApproveRegistration'])->name('admin.registrations.approve');

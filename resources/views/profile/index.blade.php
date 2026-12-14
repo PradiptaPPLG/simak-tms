@@ -254,10 +254,19 @@
                         <p class="text-[10px] text-slate-400">Kelola kata sandi akun SIMAK-TMS Anda</p>
                     </div>
                 </div>
-                <button type="button" onclick="openChangePasswordModal()" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-xs">
-                    <i data-lucide="lock" class="w-3.5 h-3.5 text-red-400"></i>
-                    <span>Ubah Kata Sandi Akun</span>
-                </button>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button type="button" onclick="openChangePasswordModal()" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 text-red-400"></i>
+                        <span>Ubah Kata Sandi</span>
+                    </button>
+                    <form action="{{ route('logout') }}" method="POST" class="w-full">
+                        @csrf
+                        <button type="submit" class="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                            <span>Keluar dari Akun</span>
+                        </button>
+                    </form>
+                </div>
             </div>
 
         </div>
@@ -563,28 +572,6 @@
             </div>
         </div>
 
-    </div>
-
-    <!-- ============================================================== -->
-    <!-- ZONA KELUAR AKUN / LOGOUT (Paling Bawah Halaman Profil)         -->
-    <!-- ============================================================== -->
-    <div class="mas-card p-5 sm:p-6 border-l-4 border-l-red-600 bg-red-50/20 flex flex-col sm:flex-row items-center justify-between gap-4 mt-8">
-        <div class="text-center sm:text-left">
-            <div class="flex items-center justify-center sm:justify-start gap-2">
-                <div class="w-7 h-7 rounded-lg bg-red-100 text-red-600 flex items-center justify-center shrink-0">
-                    <i data-lucide="log-out" class="w-4 h-4"></i>
-                </div>
-                <h4 class="text-sm font-black text-slate-900 tracking-tight">Keluar dari Sesi Akun</h4>
-            </div>
-            <p class="text-xs text-slate-500 mt-1">Selesaikan sesi aktif Anda di perangkat ini untuk menjaga kerahasiaan data SIMAK-TMS.</p>
-        </div>
-        <form action="{{ route('logout') }}" method="POST" class="w-full sm:w-auto shrink-0">
-            @csrf
-            <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 active:scale-95 text-white text-xs font-bold transition-all shadow-md shadow-red-600/20 flex items-center justify-center gap-2 cursor-pointer">
-                <i data-lucide="log-out" class="w-4 h-4"></i>
-                <span>Keluar dari Akun</span>
-            </button>
-        </form>
     </div>
 
     <!-- Modal Bagikan Profil Publik & QR Code -->

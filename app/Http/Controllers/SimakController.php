@@ -4006,4 +4006,70 @@ class SimakController extends Controller
 
         return $this->runImportWorkflow($request, $classifier, $inserter, $updater, 'Antrian Pendaftaran');
     }
+
+    public function adminBanners()
+    {
+        $path = storage_path('app/sidebar_banners.json');
+        $banners = file_exists($path) ? (json_decode(file_get_contents($path), true) ?: []) : [];
+        return view('admin.banners', compact('banners'));
+    }
+
+    public function adminStoreBanner(Request $request)
+    {
+        $data = $request->validate([
+            'role' => 'required|in:admin,mentor,siswa',
+            'title' => 'nullable|string|max:80',
+            'subtitle' => 'nullable|string|max:120',
+            'cropped_image' => 'nullable|string',
+        ]);
+
+        $path = storage_path('app/sidebar_banners.json');
+        $banners = file_exists($path) ? (json_decode(file_get_contents($path), true) ?: []) : [];
+        $role = $data['role'];
+        $existingImage = $banners[$role]['image'] ?? null;
+
+        if (!empty($data['cropped_image']) && str_starts_with($data['cropped_image'], 'data:image/')) {
+            $dir = public_path('uploads/sidebar-banners');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $parts = explode(',', $data['cropped_image'], 2);
+            $decoded = base64_decode($parts[1] ?? '');
+            if ($decoded !== false) {
+                if ($existingImage && file_exists(public_path($existingImage))) {
+                    @unlink(public_path($existingImage));
+                }
+                $filename = $role . '_' . time() . '.jpg';
+                file_put_contents($dir . DIRECTORY_SEPARATOR . $filename, $decoded);
+                $existingImage = 'uploads/sidebar-banners/' . $filename;
+            }
+        }
+
+        $banners[$role] = [
+            'image' => $existingImage,
+            'title' => $data['title'] ?? '',
+            'subtitle' => $data['subtitle'] ?? '',
+        ];
+
+        file_put_contents($path, json_encode($banners, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        return back()->with('success', 'Banner sidebar untuk role ' . ucfirst($role) . ' berhasil disimpan.');
+    }
+
+    public function adminDeleteBanner(string $role)
+    {
+        if (!in_array($role, ['admin', 'mentor', 'siswa'], true)) {
+            abort(404);
+        }
+
+        $path = storage_path('app/sidebar_banners.json');
+        $banners = file_exists($path) ? (json_decode(file_get_contents($path), true) ?: []) : [];
+
+        if (!empty($banners[$role]['image']) && file_exists(public_path($banners[$role]['image']))) {
+            @unlink(public_path($banners[$role]['image']));
+        }
+        unset($banners[$role]);
+        file_put_contents($path, json_encode($banners, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+        return back()->with('success', 'Banner sidebar untuk role ' . ucfirst($role) . ' berhasil dihapus (kembali ke default).');
+    }
 }
