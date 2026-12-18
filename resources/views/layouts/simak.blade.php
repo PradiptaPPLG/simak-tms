@@ -1406,8 +1406,42 @@
                 const isDark = document.documentElement.classList.toggle('dark');
                 localStorage.setItem('simak_theme', isDark ? 'dark' : 'light');
                 window.syncThemeIcon();
+
+            // Unsaved Changes Warning
+            (function() {
+                let isDirty = false;
+                document.addEventListener('input', (e) => {
+                    const form = e.target.closest('form');
+                    if (form && (form.method || '').toUpperCase() !== 'GET') isDirty = true;
+                });
+                document.addEventListener('change', (e) => {
+                    const form = e.target.closest('form');
+                    if (form && (form.method || '').toUpperCase() !== 'GET') isDirty = true;
+                });
+                document.addEventListener('submit', () => { isDirty = false; });
+                window.addEventListener('beforeunload', (e) => {
+                    if (isDirty) { e.preventDefault(); e.returnValue = ''; }
+                });
+            })();
             };
             window.syncThemeIcon();
+
+            // Unsaved Changes Warning
+            (function() {
+                let isDirty = false;
+                document.addEventListener('input', (e) => {
+                    const form = e.target.closest('form');
+                    if (form && (form.method || '').toUpperCase() !== 'GET') isDirty = true;
+                });
+                document.addEventListener('change', (e) => {
+                    const form = e.target.closest('form');
+                    if (form && (form.method || '').toUpperCase() !== 'GET') isDirty = true;
+                });
+                document.addEventListener('submit', () => { isDirty = false; });
+                window.addEventListener('beforeunload', (e) => {
+                    if (isDirty) { e.preventDefault(); e.returnValue = ''; }
+                });
+            })();
 
             // Mobile Drawer Logic
             window.openMobileDrawer = function() {
