@@ -51,10 +51,13 @@
                             </span>
                         </div>
 
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shrink-0">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                            <span>{{ $project->status ?? 'Completed & Deployed' }}</span>
-                        </span>
+                        @php
+                            $thumbRel = 'uploads/project-thumbnails/project_' . $project->id . '.jpg';
+                            $hasThumb = file_exists(public_path($thumbRel));
+                        @endphp
+                        @if($hasThumb)
+                            <img src="{{ asset($thumbRel) }}?v={{ filemtime(public_path($thumbRel)) }}" alt="{{ $project->title }}" class="w-28 h-16 rounded-lg object-cover border border-slate-200 shrink-0">
+                        @endif
                     </div>
 
                     <!-- Title & Short Description -->

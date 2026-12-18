@@ -461,10 +461,13 @@
                                 <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-[190px] sm:max-w-none">
                                     {{ $project->project_category ?? 'Web Application' }}
                                 </span>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shrink-0">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                                    <span>{{ $project->status ?? 'Completed & Deployed' }}</span>
-                                </span>
+                                @php
+                                    $thumbRel = 'uploads/project-thumbnails/project_' . $project->id . '.jpg';
+                                    $hasThumb = file_exists(public_path($thumbRel));
+                                @endphp
+                                @if($hasThumb)
+                                    <img src="{{ asset($thumbRel) }}?v={{ filemtime(public_path($thumbRel)) }}" alt="{{ $project->title }}" class="w-28 h-16 rounded-lg object-cover border border-slate-200 shrink-0">
+                                @endif
                             </div>
 
                             <!-- Title & Description -->
@@ -812,12 +815,13 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Status Deploy *</label>
-                    <select id="proj-status" name="status" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500">
-                        <option value="Completed & Deployed">Completed & Deployed</option>
-                        <option value="In Production">In Production</option>
-                        <option value="Under Development">Under Development</option>
-                    </select>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Thumbnail Aplikasi (Landscape 16:9)</label>
+                    <input type="hidden" name="cropped_thumbnail" id="croppedThumbnailInput">
+                    <div class="flex items-center gap-2.5">
+                        <input type="file" id="proj-thumb-file" accept="image/*" onchange="openThumbCropper(event)"
+                               class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-red-50 file:text-red-600 hover:file:bg-red-100 cursor-pointer">
+                        <img id="proj-thumb-preview" src="" alt="Preview" class="hidden w-20 h-11 rounded-lg object-cover border border-slate-200 shrink-0">
+                    </div>
                 </div>
             </div>
 
@@ -1192,7 +1196,13 @@
         document.getElementById('proj-batch-id').value = project.batch_id;
         document.getElementById('proj-title').value = project.title || '';
         document.getElementById('proj-category').value = project.project_category || 'Web Application';
-        document.getElementById('proj-status').value = project.status || 'Completed & Deployed';
+        document.getElementById('croppedThumbnailInput').value = '';
+        const thumbPrev = document.getElementById('proj-thumb-preview');
+        if (thumbPrev) {
+            thumbPrev.src = '/uploads/project-thumbnails/project_' + project.id + '.jpg?v=' + Date.now();
+            thumbPrev.classList.remove('hidden');
+            thumbPrev.onerror = function() { this.classList.add('hidden'); };
+        }
         document.getElementById('proj-tech').value = project.tech_stack || '';
         document.getElementById('proj-desc').value = project.short_description || '';
         document.getElementById('proj-repo').value = project.repo_url || '';
@@ -1336,6 +1346,77 @@
 
     function closeBatchModal() {
         document.getElementById('modal-batch').classList.add('hidden');
+    }
+</script>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+
+<!-- Modal Crop Thumbnail Proyek (16:9) -->
+<div id="thumbCropperModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg p-5">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+            <h3 class="text-sm font-bold text-slate-900">Crop Thumbnail Proyek (16:9 Landscape)</h3>
+            <button type="button" onclick="closeThumbCropper()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <div class="w-full max-h-80 overflow-hidden bg-slate-900 rounded-xl">
+            <img id="thumbCropperImage" src="" alt="Crop Preview" class="max-w-full block">
+        </div>
+        <div class="flex items-center justify-end gap-2 mt-4">
+            <button type="button" onclick="closeThumbCropper()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                Batal
+            </button>
+            <button type="button" onclick="applyThumbCrop()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer">
+                OK, Terapkan
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let thumbCropper = null;
+
+    function openThumbCropper(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = document.getElementById('thumbCropperImage');
+            img.src = e.target.result;
+            const modal = document.getElementById('thumbCropperModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (thumbCropper) thumbCropper.destroy();
+            thumbCropper = new Cropper(img, {
+                aspectRatio: 16 / 9,
+                viewMode: 1,
+                autoCropArea: 1,
+            });
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function closeThumbCropper() {
+        const modal = document.getElementById('thumbCropperModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        if (thumbCropper) {
+            thumbCropper.destroy();
+            thumbCropper = null;
+        }
+    }
+
+    function applyThumbCrop() {
+        if (!thumbCropper) return;
+        const canvas = thumbCropper.getCroppedCanvas({ width: 640, height: 360 });
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        document.getElementById('croppedThumbnailInput').value = dataUrl;
+        const preview = document.getElementById('proj-thumb-preview');
+        preview.src = dataUrl;
+        preview.classList.remove('hidden');
+        closeThumbCropper();
     }
 </script>
 @endsection

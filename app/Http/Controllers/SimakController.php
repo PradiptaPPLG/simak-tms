@@ -2790,14 +2790,15 @@ class SimakController extends Controller
             'project_category' => 'required|string|max:80',
             'team_members' => 'required|string|max:500',
             'short_description' => 'required|string|max:255',
-            'status' => 'required|string|max:50',
+            'status' => 'nullable|string|max:50',
             'live_url' => 'nullable|string',
             'repo_url' => 'nullable|string',
+            'cropped_thumbnail' => 'nullable|string',
         ]);
 
         $creatorId = $request->creator_id;
 
-        ShowcaseProject::create([
+        $project = ShowcaseProject::create([
             'batch_id' => $request->batch_id,
             'creator_id' => $creatorId,
             'title' => $request->title,
@@ -2806,11 +2807,23 @@ class SimakController extends Controller
             'team_members' => $request->team_members,
             'short_description' => $request->short_description,
             'full_description' => $request->full_description ?? $request->short_description,
-            'status' => $request->status,
+            'status' => $request->status ?: 'Completed & Deployed',
             'live_url' => filled($request->live_url) ? trim($request->live_url) : null,
             'repo_url' => $request->repo_url,
             'is_featured' => $request->boolean('is_featured', true),
         ]);
+
+        if (!empty($request->cropped_thumbnail) && str_starts_with($request->cropped_thumbnail, 'data:image/')) {
+            $dir = public_path('uploads/project-thumbnails');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $parts = explode(',', $request->cropped_thumbnail, 2);
+            $decoded = base64_decode($parts[1] ?? '');
+            if ($decoded !== false) {
+                file_put_contents($dir . DIRECTORY_SEPARATOR . 'project_' . $project->id . '.jpg', $decoded);
+            }
+        }
 
         return back()->with('success', 'Project baru untuk angkatan berhasil dipublikasikan!');
     }
@@ -2832,6 +2845,18 @@ class SimakController extends Controller
             'live_url' => filled($request->live_url) ? trim($request->live_url) : null,
             'repo_url' => $request->repo_url,
         ]);
+
+        if (!empty($request->cropped_thumbnail) && str_starts_with($request->cropped_thumbnail, 'data:image/')) {
+            $dir = public_path('uploads/project-thumbnails');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $parts = explode(',', $request->cropped_thumbnail, 2);
+            $decoded = base64_decode($parts[1] ?? '');
+            if ($decoded !== false) {
+                file_put_contents($dir . DIRECTORY_SEPARATOR . 'project_' . $project->id . '.jpg', $decoded);
+            }
+        }
 
         return back()->with('success', 'Data project angkatan berhasil diperbarui!');
     }

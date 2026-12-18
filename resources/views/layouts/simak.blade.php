@@ -230,6 +230,24 @@
         html.dark .hover\:bg-slate-50:hover,
         html.dark .hover\:bg-slate-100:hover { background-color: #3a3b3c !important; }
         html.dark .hover\:text-slate-900:hover { color: #ffffff !important; }
+        .skeleton-shine {
+            position: relative;
+            overflow: hidden;
+            background-color: #e2e8f0;
+        }
+        html.dark .skeleton-shine { background-color: #2f3031; }
+        .skeleton-shine::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            transform: translateX(-100%);
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.85), transparent);
+            animation: tmsShimmer 0.9s infinite;
+        }
+        html.dark .skeleton-shine::after {
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+        }
+        @keyframes tmsShimmer { 100% { transform: translateX(100%); } }
     </style>
     <script>
         if (localStorage.getItem('simak_sidebar_collapsed') === '1') {
